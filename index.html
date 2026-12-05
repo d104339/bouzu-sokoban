@@ -63,24 +63,51 @@
     background: linear-gradient(145deg, #a4c46a, #75973f);
     box-shadow: inset 0 0 0 2px rgba(46,74,10,.55), inset 0 0 0 5px rgba(240,255,210,.25);
   }
-  .keeper-body {
-    position: absolute; inset: 4%; border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #ffe27a, #f5b301 62%, #d18d00);
-    border: 2px solid #6e4c00; display: flex; align-items: center; justify-content: center;
+  /* Keeper: a little warehouse worker drawn in pure CSS (own design):
+     helmet with a brim, face, and overalls, stacked as three colour
+     bands so the silhouette still reads as a person on small tiles.
+     Facing is shown by a small arrow badge on the side he faces, plus
+     the helmet brim leaning toward that side for left/right. */
+  .person { position: absolute; inset: 1%; }
+  .p-hat {
+    position: absolute; left: 20%; top: 0; width: 60%; height: 27%; z-index: 3;
+    background: linear-gradient(180deg, #ffc93c, #f09c00);
+    border: max(1px, calc(var(--tile) * .03)) solid #7a5200;
+    border-radius: 50% 50% 12% 12% / 90% 90% 12% 12%;
   }
-  .keeper-body span {
-    font-size: calc(var(--tile) * .5); font-weight: 700; color: #5b3a00; line-height: 1;
+  .p-hat::after {
+    content: ''; position: absolute; left: -16%; right: -16%; bottom: -24%; height: 44%;
+    background: #d18d00; border: max(1px, calc(var(--tile) * .03)) solid #7a5200;
+    border-radius: 45%;
   }
-  .keeper-body::after {
-    content: ''; position: absolute; left: 50%; top: 0; width: 36%; height: 36%;
-    margin-left: -18%; background: #6e4c00;
-    clip-path: polygon(50% 0, 100% 100%, 0 100%);
-    transform-origin: 50% 150%;
+  .person.dir-left .p-hat::after { left: -32%; right: -4%; }
+  .person.dir-right .p-hat::after { left: -4%; right: -32%; }
+  .person.dir-up .p-hat::after { left: -6%; right: -6%; }
+  .p-head {
+    position: absolute; left: 27%; top: 23%; width: 46%; height: 33%; z-index: 2;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 36% 58%, #4a3220 0 7%, transparent 8%),
+      radial-gradient(circle at 64% 58%, #4a3220 0 7%, transparent 8%),
+      linear-gradient(180deg, #f6cf9a, #eeb87e);
+    border: max(1px, calc(var(--tile) * .03)) solid #8a5a28;
   }
-  .keeper-body.dir-up::after { transform: rotate(0deg); }
-  .keeper-body.dir-right::after { transform: rotate(90deg); }
-  .keeper-body.dir-down::after { transform: rotate(180deg); }
-  .keeper-body.dir-left::after { transform: rotate(270deg); }
+  .p-body {
+    position: absolute; left: 17%; top: 52%; width: 66%; height: 47%; z-index: 1;
+    background: linear-gradient(180deg, #7d9cc4 0 26%, #3f639e 26% 100%);
+    border: max(1px, calc(var(--tile) * .03)) solid #274a75;
+    border-radius: 34% 34% 16% 16% / 50% 50% 16% 16%;
+  }
+  .p-arrow {
+    position: absolute; left: 50%; top: 50%; width: 27%; height: 27%; z-index: 4;
+    margin: -13.5% 0 0 -13.5%;
+    background: #6e4c00; clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    filter: drop-shadow(0 0 1px #fff8e6);
+  }
+  .person.dir-up .p-arrow { transform: translateY(-118%) rotate(0deg); }
+  .person.dir-right .p-arrow { transform: translateX(118%) rotate(90deg); }
+  .person.dir-down .p-arrow { transform: translateY(118%) rotate(180deg); }
+  .person.dir-left .p-arrow { transform: translateX(-118%) rotate(270deg); }
   #clearBanner {
     position: absolute; inset: 0; display: none; z-index: 5;
     background: rgba(30, 22, 8, .55); border-radius: 6px;
@@ -143,7 +170,7 @@
 </div>
 
 <footer>
-  <p>遊び方：番人（丸）を動かして、全部の箱を赤い丸のゴールへ押して運ぶ。箱は押すだけ（引けない）、一度に1個だけ。盤面をスワイプ／方向ボタン／矢印キー・WASD で移動。床をタップすると歩ける範囲で自動で歩く。</p>
+  <p>遊び方：番人（ヘルメットの作業員）を動かして、全部の箱を赤い丸のゴールへ押して運ぶ。箱は押すだけ（引けない）、一度に1個だけ。盤面をスワイプ／方向ボタン／矢印キー・WASD で移動。床をタップすると歩ける範囲で自動で歩く。</p>
   <p>面データ：Microban／Sasquatch セットは David W. Skinner 作（sasquatch@bentonrea.com）。入門面は Oliver Merkel 作。本ページはリバースエンジニアリング検証（REA）による再構築で、ゲームのコアは仕様書と正解表から再実装した検証済みのものを使っている。原典の画像素材は使っていない。</p>
 </footer>
 
@@ -531,12 +558,14 @@ const LEVEL_DATA = {"sets":[{"name":"入門","author":"merkel","levels":[{"plan"
           cell.className = 'cell ' + (c === '+' ? 'keeperon' : 'floor');
           const k = document.createElement('div');
           k.className = 'keeper';
-          const body = document.createElement('div');
-          body.className = 'keeper-body dir-' + state.direction;
-          const sp = document.createElement('span');
-          sp.textContent = '番';
-          body.appendChild(sp);
-          k.appendChild(body);
+          const person = document.createElement('div');
+          person.className = 'person dir-' + state.direction;
+          ['p-hat', 'p-head', 'p-body', 'p-arrow'].forEach(function (cls) {
+            const part = document.createElement('div');
+            part.className = cls;
+            person.appendChild(part);
+          });
+          k.appendChild(person);
           cell.appendChild(k);
         } else if (c === '.') {
           cell.className = 'cell storage';
