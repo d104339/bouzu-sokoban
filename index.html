@@ -63,24 +63,15 @@
     background: linear-gradient(145deg, #a4c46a, #75973f);
     box-shadow: inset 0 0 0 2px rgba(46,74,10,.55), inset 0 0 0 5px rgba(240,255,210,.25);
   }
-  .keeper-body {
-    position: absolute; inset: 4%; border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #ffe27a, #f5b301 62%, #d18d00);
-    border: 2px solid #6e4c00; display: flex; align-items: center; justify-content: center;
-  }
-  .keeper-body span {
-    font-size: calc(var(--tile) * .5); font-weight: 700; color: #5b3a00; line-height: 1;
-  }
-  .keeper-body::after {
-    content: ''; position: absolute; left: 50%; top: 0; width: 36%; height: 36%;
-    margin-left: -18%; background: #6e4c00;
-    clip-path: polygon(50% 0, 100% 100%, 0 100%);
-    transform-origin: 50% 150%;
-  }
-  .keeper-body.dir-up::after { transform: rotate(0deg); }
-  .keeper-body.dir-right::after { transform: rotate(90deg); }
-  .keeper-body.dir-down::after { transform: rotate(180deg); }
-  .keeper-body.dir-left::after { transform: rotate(270deg); }
+  /* Keeper: pixel-art warehouse worker (own design, candidate D3
+     chosen by the user): a 14x16 pixel map — yellow helmet, grey work
+     clothes, orange vest pockets — rendered as a CSS grid of square
+     cells so the dots stay crisp at any tile size (no smoothing).
+     The keeper is always shown with this same sprite: no direction
+     indicator (the user decided to drop the facing arrow badge and
+     the horizontal flip). */
+  .keeper .px { position: absolute; inset: 1%; display: grid; }
+  .keeper .px i { display: block; }
   #clearBanner {
     position: absolute; inset: 0; display: none; z-index: 5;
     background: rgba(30, 22, 8, .55); border-radius: 6px;
@@ -143,7 +134,7 @@
 </div>
 
 <footer>
-  <p>遊び方：番人（丸）を動かして、全部の箱を赤い丸のゴールへ押して運ぶ。箱は押すだけ（引けない）、一度に1個だけ。盤面をスワイプ／方向ボタン／矢印キー・WASD で移動。床をタップすると歩ける範囲で自動で歩く。</p>
+  <p>遊び方：番人（ヘルメットの作業員）を動かして、全部の箱を赤い丸のゴールへ押して運ぶ。箱は押すだけ（引けない）、一度に1個だけ。盤面をスワイプ／方向ボタン／矢印キー・WASD で移動。床をタップすると歩ける範囲で自動で歩く。</p>
   <p>面データ：Microban／Sasquatch セットは David W. Skinner 作（sasquatch@bentonrea.com）。入門面は Oliver Merkel 作。本ページはリバースエンジニアリング検証（REA）による再構築で、ゲームのコアは仕様書と正解表から再実装した検証済みのものを使っている。原典の画像素材は使っていない。</p>
 </footer>
 
@@ -426,6 +417,28 @@ const LEVEL_DATA = {"sets":[{"name":"入門","author":"merkel","levels":[{"plan"
   });
   const TOTAL = FLAT.length;
 
+  // Keeper sprite: pixel map of candidate D3 (helmet worker), drawn
+  // for this project. '.' is transparent; other letters index the palette.
+  const KEEPER_PALETTE = { h: '#f2c618', H: '#d99a16', s: '#f2c184', k: '#33302a', g: '#5d6d7a', v: '#e8871e', p: '#3c4653', b: '#37302b' };
+  const KEEPER_MAP = [
+    '....hhhhhh....',
+    '..hhhhhhhhhh..',
+    '.hhhhhhhhhhhh.',
+    '.HHHHHHHHHHHH.',
+    '..ssssssssss..',
+    '..ssksssskss..',
+    '..ssssssssss..',
+    '....ssssss....',
+    '..gggggggggg..',
+    '.sgvvggggvvgs.',
+    '.s.gggggggg.s.',
+    '..gggggggggg..',
+    '..pppp..pppp..',
+    '..pppp..pppp..',
+    '.bbbb....bbbb.',
+    '.bbbb....bbbb.'
+  ];
+
   function titleOf(e) {
     const m = /^by David W\. Skinner, (.+?) (\d+)\s*(.*)$/.exec(e.info);
     if (m) return m[1] + ' ' + m[2] + (m[3] ? '　' + m[3] : '');
@@ -531,12 +544,18 @@ const LEVEL_DATA = {"sets":[{"name":"入門","author":"merkel","levels":[{"plan"
           cell.className = 'cell ' + (c === '+' ? 'keeperon' : 'floor');
           const k = document.createElement('div');
           k.className = 'keeper';
-          const body = document.createElement('div');
-          body.className = 'keeper-body dir-' + state.direction;
-          const sp = document.createElement('span');
-          sp.textContent = '番';
-          body.appendChild(sp);
-          k.appendChild(body);
+          const px = document.createElement('div');
+          px.className = 'px';
+          px.style.gridTemplateColumns = 'repeat(' + KEEPER_MAP[0].length + ', 1fr)';
+          px.style.gridTemplateRows = 'repeat(' + KEEPER_MAP.length + ', 1fr)';
+          KEEPER_MAP.forEach(function (rowStr) {
+            rowStr.split('').forEach(function (ch) {
+              const dot = document.createElement('i');
+              if (ch !== '.') dot.style.background = KEEPER_PALETTE[ch];
+              px.appendChild(dot);
+            });
+          });
+          k.appendChild(px);
           cell.appendChild(k);
         } else if (c === '.') {
           cell.className = 'cell storage';
